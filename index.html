@@ -79,10 +79,13 @@ h1 .p i{display:inline-block;font-style:normal;animation:letra .6s calc(.35s + v
 .mov #fichas li.ya b{animation:girar .8s calc(var(--r,0ms) + .3s) cubic-bezier(.3,1.5,.5,1) backwards}
 @keyframes llegar{from{opacity:0;transform:translate3d(calc(var(--l)*105%),70px,-120px) rotateY(calc(var(--l)*-50deg)) rotate(calc(var(--l)*16deg))}}
 @keyframes girar{from{transform:scale(0) rotate(-180deg)}}
+#video{margin:12px 16px 0;padding:8px;border-radius:6px 26px 6px 26px;background:var(--senal)}
+#video iframe,#video a{display:grid;place-items:center;width:100%;aspect-ratio:16/9;border:0;border-radius:3px 19px 3px 19px;background:#000;color:#fff}
 footer{margin:28px 20px 0;font-size:15px}
 footer a{color:inherit;text-underline-offset:3px}
 </style>
   <ul id="fichas"></ul>
+  <div id="video"></div>
   <footer>Diseñado por <a href="https://novaelix.vercel.app/" target="_blank" rel="noopener">Novaelix</a></footer>
 </div>
 </main>
@@ -116,6 +119,7 @@ h1{font-size:clamp(56px,6.4vw,104px);margin:0 40px}
 #cinta{margin-block:26px}#tira span{font-size:28px}
 #cargo{margin-inline:40px;font-size:20px}
 #fichas{padding:0 40px;gap:16px;max-width:760px}
+#video{margin:16px 40px 0;max-width:680px}
 footer{margin-inline:40px}
 #guardar{left:72%;width:min(40%,480px)}
 }
@@ -136,13 +140,13 @@ const ENLACE = 'https://novaelix.vercel.app/manu.html'; // ?m=1 civil, ?m=2 inst
 const TEL = '+573128816469';
 const MODOS = {
   civil: {
-    m: 1, archivo: 'manuel-arias.vcf', nombre: 'Manuel Arias', color: ['#2350ee', '#0b1a4a'],
+    m: 1, video: 's2ZnLFwzpyw', archivo: 'manuel-arias.vcf', nombre: 'Manuel Arias', color: ['#2350ee', '#0b1a4a'],
     correo: 'alucard8@gmail.com', org: 'Soluciones Aeronáuticas',
     cargo: 'Ingeniero electrónico en Soluciones Aeronáuticas',
     sitio: ['Soluciones Aeronáuticas S.A.S.', 'https://solucionesaeronauticas.vercel.app/']
   },
   institucional: {
-    m: 2, archivo: 'manuel-arias-fac.vcf', nombre: 'Mayor Manuel Arias', color: ['#650c5d', '#2c0729'],
+    m: 2, video: 'YZsYnVgw-Ok', archivo: 'manuel-arias-fac.vcf', nombre: 'Mayor Manuel Arias', color: ['#650c5d', '#2c0729'],
     correo: 'manuel.arias@fac.mil.co', org: 'Oficina de Certificación AAAES',
     cargo: 'Ingeniero electrónico en la Oficina de Certificación AAAES',
     sitio: ['Oficina de Certificación AAAES', 'https://aaaes.fac.mil.co/secae']
@@ -214,7 +218,25 @@ function pintar() {
   $('fichas').innerHTML = fichas.map(([ic, t, url, ancha], i) =>
     `<li class="${ancha ? 'ancha' : ''}" style="--l:${i % 2 ? 1 : -1}"><a href="${url}"${url.startsWith('http') ? ' target="_blank" rel="noopener"' : ''}><b><svg viewBox="0 0 24 24" aria-hidden="true">${ICONO[ic]}</svg></b><span>${t}</span></a></li>`).join('');
   for (const li of $('fichas').children) vigia?.observe(li);
+  prepararVideo();
   colorBarra();
+}
+
+/* Video: se carga al acercarse a la pantalla y arranca solo. Sin sonido, porque
+   los navegadores bloquean la reproducción automática con audio. */
+const vigiaVideo = 'IntersectionObserver' in window ? new IntersectionObserver(es => {
+  if (es.some(e => e.isIntersecting)) { vigiaVideo.disconnect(); cargarVideo() }
+}, { rootMargin: '150px' }) : null;
+function prepararVideo() {
+  $('video').innerHTML = '<a></a>'; /* reserva el espacio */
+  if (!vigiaVideo) return cargarVideo();
+  vigiaVideo.disconnect(); vigiaVideo.observe($('video'));
+}
+function cargarVideo() {
+  const id = MODOS[modo].video;
+  $('video').innerHTML = window.claude?.use
+    ? `<a href="https://youtu.be/${id}" target="_blank" rel="noopener">Ver el video en YouTube</a>`
+    : `<iframe title="Video de ${MODOS[modo].nombre}" src="https://www.youtube-nocookie.com/embed/${id}?autoplay=${+!quieto.matches}&mute=1&loop=1&playlist=${id}&playsinline=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
 }
 
 const temaGuardado = leer('theme');
@@ -231,6 +253,11 @@ $('logo').onclick = () => {
   $('logo').setAttribute('aria-pressed', modo !== 'civil');
   espera = 150;
   pintar();
+  try {
+    const u = new URL(location.href);
+    u.searchParams.set('m', MODOS[modo].m);
+    history.replaceState(null, '', u);
+  } catch {}
 };
 $('cinta').onclick = () => $('cinta').setAttribute('aria-pressed', $('cinta').getAttribute('aria-pressed') !== 'true');
 
