@@ -65,7 +65,8 @@ svg{display:block;width:24px;height:24px;fill:none;stroke:currentColor;stroke-wi
 h1{margin:14px 20px 0;font-size:clamp(40px,13.4vw,60px);line-height:1;font-weight:900;letter-spacing:-.035em}
 h1 .nom{display:inline-block;white-space:nowrap}
 h1 .p{display:inline-block}
-h1 .org{display:table;white-space:nowrap;margin-top:10px;font-size:clamp(20px,5.6vw,26px);line-height:1.15;font-weight:700;letter-spacing:0;animation:subir-org .6s .9s cubic-bezier(.2,1,.4,1) both}
+h1 .car,h1 .org{display:table;white-space:nowrap;margin-top:4px;font-size:clamp(20px,5.6vw,26px);line-height:1.15;font-weight:700;letter-spacing:0;animation:subir-org .6s .9s cubic-bezier(.2,1,.4,1) both}
+h1 .car{margin-top:12px;font-weight:500}
 @keyframes subir-org{from{opacity:0;transform:translateY(12px)}}
 h1 .p i{display:inline-block;font-style:normal;animation:letra .6s calc(.35s + var(--n)*35ms) cubic-bezier(.2,1.3,.4,1) both}
 @keyframes letra{from{opacity:0;transform:translateY(.7em) rotate(14deg)}}
@@ -77,12 +78,10 @@ h1 .p i{display:inline-block;font-style:normal;animation:letra .6s calc(.35s + v
 @keyframes correr{to{transform:translateX(-50%)}}
 #tira span{display:flex;align-items:center;gap:20px;padding-right:20px;font-size:23px;line-height:1.2;font-weight:700;white-space:nowrap}
 #tira svg{width:22px;height:22px;fill:currentColor;stroke:none;rotate:90deg;margin-top:-4px}
-#cargo{margin:0 20px 22px;font-size:18px}
 </style>
 <div class="datos">
   <h1 id="nombre">Manuel Arias</h1>
   <button id="cinta" aria-pressed="false" aria-label="Pausar o reanudar el texto en movimiento"><div id="tira"><span>Ingeniero electrónico</span><span>Programador</span><span>Inteligencia artificial</span><span>Diseño web</span></div></button>
-  <p id="cargo">Ingeniero electrónico</p>
 
 <style>
 #fichas{list-style:none;margin:0;padding:0 16px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;perspective:900px}
@@ -133,9 +132,8 @@ main{display:grid;grid-template-columns:44% minmax(0,1fr)}
 .arriba{right:auto;left:20px}
 #logo{right:3%;bottom:32px;width:104px;height:104px}#logo svg{width:78px;height:78px}
 .datos{padding:9vh 0 120px}
-h1{font-size:clamp(56px,6.4vw,104px);margin:0 40px}h1 .org{font-size:30px}
+h1{font-size:clamp(56px,6.4vw,104px);margin:0 40px}h1 .car,h1 .org{font-size:30px}
 #cinta{margin-block:26px}#tira span{font-size:28px}
-#cargo{margin-inline:40px;font-size:20px}
 #fichas{padding:0 40px;gap:16px;max-width:760px}
 #video{margin:16px 40px 0;max-width:680px}
 footer{margin-inline:40px}
@@ -213,9 +211,9 @@ function pintar() {
   raiz.dataset.modo = modo;
   document.title = m.nombre + ' - Tarjeta de presentación';
   let n = 0;
-  $('nombre').setAttribute('aria-label', m.nombre + ', ' + m.org);
+  $('nombre').setAttribute('aria-label', m.nombre + ', Ingeniero electrónico, ' + m.org);
   $('nombre').innerHTML = '<span class="nom">' + m.nombre.split(' ').map(p =>
-    `<span class="p" aria-hidden="true">${[...p].map(l => `<i style="--n:${n++}">${l}</i>`).join('')}</span>`).join(' ') + `</span><span class="org" aria-hidden="true">${m.org}</span>`;
+    `<span class="p" aria-hidden="true">${[...p].map(l => `<i style="--n:${n++}">${l}</i>`).join('')}</span>`).join(' ') + `</span><span class="car" aria-hidden="true">Ingeniero electrónico</span><span class="org" aria-hidden="true">${m.org}</span>`;
   ajustarNombre();
 
   const vuelta = [...CINTA, m.org].map(t => `<span>${t}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${AVION}"/></svg></span>`).join('');
@@ -267,11 +265,11 @@ function ajustarNombre() {
   h.style.fontSize = '';
   const tam = parseFloat(getComputedStyle(h).fontSize), ancho = h.clientWidth, usado = n.offsetWidth;
   if (usado > ancho) h.style.fontSize = Math.floor(tam * ancho / usado * .98) + 'px';
-  const o = h.querySelector('.org');
-  if (!o) return;
-  o.style.fontSize = '';
-  const t2 = parseFloat(getComputedStyle(o).fontSize);
-  if (o.offsetWidth > ancho) o.style.fontSize = Math.floor(t2 * ancho / o.offsetWidth * .98) + 'px';
+  /* Cargo y organización: misma letra, la que permita que ambos quepan */
+  const lineas = [...h.querySelectorAll('.car,.org')];
+  lineas.forEach(o => o.style.fontSize = '');
+  const t2 = Math.min(...lineas.map(o => parseFloat(getComputedStyle(o).fontSize) * Math.min(1, ancho / o.offsetWidth * .98)));
+  if (lineas.some(o => o.offsetWidth > ancho)) lineas.forEach(o => o.style.fontSize = Math.floor(t2) + 'px');
 }
 addEventListener('resize', ajustarNombre);
 document.fonts?.ready.then(ajustarNombre);
